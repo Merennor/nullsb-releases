@@ -23,4 +23,5 @@ That's it. Obtainium will notify you whenever a new release is available.
 | Source | `https://dnull.xyz/latest_bs` (redirects to latest APK) |
 | Release tag | `{version}` e.g. `xx.yyy` |
 | Release title | `{version} ({commit})` e.g. `xx.yyy (hash)` |
+| Release notes | Changelog from [nulls.gg](https://nulls.gg/servers/nulls-brawl/) (with size and version) |
 | Old versions | Removed after each new release |

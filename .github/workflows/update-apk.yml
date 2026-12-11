@@ -49,6 +49,38 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Check out release notes script
+        if: steps.check.outputs.skip == 'false'
+        uses: actions/checkout@v4
+
+      - name: Build release notes from nulls.gg
+        if: steps.check.outputs.skip == 'false'
+        env:
+          PAGE_URL: https://nulls.gg/servers/nulls-brawl/
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+          curl -Ls --compressed --retry 3 --retry-delay 2 \
+            -A "$UA" \
+            -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8' \
+            -H 'Accept-Language: en-US,en;q=0.9' \
+            -H 'Sec-Fetch-Mode: navigate' \
+            -H 'Sec-Fetch-Site: none' \
+            -H 'Sec-Fetch-User: ?1' \
+            -H 'Upgrade-Insecure-Requests: 1' \
+            -o page.html "$PAGE_URL" || true
+
+          # Cloudflare may block the direct request from GitHub's runners.
+          if [ ! -s page.html ] || ! grep -q 'Latest version:' page.html || ! grep -q 'lead card-text' page.html; then
+            curl -Ls --retry 2 -H 'X-Target-Selector: .card-nav-tabs .card-header' \
+              "https://r.jina.ai/$PAGE_URL" -o jina-header.txt || true
+            curl -Ls --retry 2 -H 'X-Target-Selector: .card-nav-tabs .card-body' \
+              "https://r.jina.ai/$PAGE_URL" -o jina-body.txt || true
+            curl -Ls --retry 2 -H 'X-Target-Selector: .card-nav-tabs .card-footer' \
+              "https://r.jina.ai/$PAGE_URL" -o jina-footer.txt || true
+          fi
+
+          python3 .github/scripts/release-notes.py "${{ steps.resolve.outputs.tag }}"
+
       - name: Download APK
         if: steps.check.outputs.skip == 'false'
         run: |
@@ -64,7 +96,7 @@ jobs:
           gh release create "${{ steps.resolve.outputs.tag }}" \
             --repo "$GITHUB_REPOSITORY" \
             --title "${{ steps.resolve.outputs.title }}" \
-            --notes "Auto-mirrored from dnull.xyz/latest_bs" \
+            --notes-file release-notes.md \
             "${{ steps.resolve.outputs.filename }}"
 
       - name: Delete old releases
